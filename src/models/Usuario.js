@@ -1,0 +1,125 @@
+'use strict';
+
+const mongoose = require('mongoose');
+
+// ─── Sub-schema: histórico de gold ───────────────────────────────────────────
+const goldHistorySchema = new mongoose.Schema({
+  type:   { type: String, enum: ['recebido', 'gasto'], required: true },
+  item:   { type: String, required: true, trim: true },
+  amount: { type: Number, required: true },
+  date:   { type: Date,   default: Date.now },
+}, { _id: false });
+
+// ─── Sub-schema: pet ─────────────────────────────────────────────────────────
+const petSchema = new mongoose.Schema({
+  type:            { type: String,  default: null },
+  name:            { type: String,  default: null, trim: true },
+  rarity:          { type: String,  default: null },
+  level:           { type: Number,  default: 1,    min: 1 },
+  xp:              { type: Number,  default: 0,    min: 0 },
+  happiness:       { type: Number,  default: 60,   min: 0, max: 100 },
+  energy:          { type: Number,  default: 80,   min: 0, max: 100 },
+  fullness:        { type: Number,  default: 80,   min: 0, max: 100 },
+  capturedAt:      { type: Date,    default: null },
+  lastInteraction: { type: Date,    default: null },
+}, { _id: false });
+
+// ─── Sub-schema: abrigo de pet ───────────────────────────────────────────────
+const petShelterSchema = new mongoose.Schema({
+  isSheltered:  { type: Boolean, default: false },
+  shelteredPet: { type: Object,  default: null },
+  leftAt:       { type: Date,    default: null },
+}, { _id: false });
+
+// ─── Sub-schema: progresso de missões ────────────────────────────────────────
+const missaoNumSchema = new mongoose.Schema({
+  xp100:   { type: Number, default: 0, min: 0 },
+  msg50:   { type: Number, default: 0, min: 0 },
+  quiz5:   { type: Number, default: 0, min: 0 },
+  gold500: { type: Number, default: 0, min: 0 },
+  pet10:   { type: Number, default: 0, min: 0 },
+  roubo3:  { type: Number, default: 0, min: 0 },
+}, { _id: false });
+
+const missaoBoolSchema = new mongoose.Schema({
+  xp100:   { type: Boolean, default: false },
+  msg50:   { type: Boolean, default: false },
+  quiz5:   { type: Boolean, default: false },
+  gold500: { type: Boolean, default: false },
+  pet10:   { type: Boolean, default: false },
+  roubo3:  { type: Boolean, default: false },
+}, { _id: false });
+
+const dailyMissionsSchema = new mongoose.Schema({
+  date:      { type: String,           default: null },
+  progress:  { type: missaoNumSchema,  default: () => ({}) },
+  completed: { type: missaoBoolSchema, default: () => ({}) },
+  claimed:   { type: missaoBoolSchema, default: () => ({}) },
+}, { _id: false });
+
+// ─── Sub-schema: item da loja do casal ───────────────────────────────────────
+const casalItemSchema = new mongoose.Schema({
+  itemKey:     { type: String, required: true, trim: true, lowercase: true },
+  compradoPor: { type: String, required: true },
+  compradoEm:  { type: Date,   default: Date.now },
+}, { _id: false });
+
+// ─── Schema principal ─────────────────────────────────────────────────────────
+const usuarioSchema = new mongoose.Schema({
+  // ── Identificação ────────────────────────────────────────────
+  idWhatsApp: { type: String, required: true, unique: true, index: true, trim: true },
+  nome:       { type: String, default: null,  trim: true },
+  uid:        { type: String, unique: true,   sparse: true, default: () => new mongoose.Types.ObjectId().toHexString() },
+  bio:        { type: String, default: null,  trim: true, maxlength: 150 },
+
+  // ── Progressão global ────────────────────────────────────────
+  xp:         { type: Number, default: 0,   min: 0 },
+  level:      { type: Number, default: 1,   min: 1 },
+  gold:       { type: Number, default: 100, min: 0 },
+  quizPoints: { type: Number, default: 0,   min: 0 },
+  mensagens:  { type: Number, default: 0,   min: 0 },
+
+  // ── Relacionamento ───────────────────────────────────────────
+  xpCasal:     { type: Number, default: 0,    min: 0 },
+  casadoCom:   { type: String, default: null },
+  casadoTipo:  { type: String, enum: ['casamento', 'namoro', null], default: null },
+  casadoDesde: { type: Date,   default: null },
+  casalItens:  { type: [casalItemSchema], default: [] },
+
+  // ── Inventário ───────────────────────────────────────────────
+  inventory:   { type: Map, of: Number, default: {} },
+
+  // ── Histórico de gold ────────────────────────────────────────
+  goldHistory: { type: [goldHistorySchema], default: [] },
+
+  // ── Pet ──────────────────────────────────────────────────────
+  pet:        { type: petSchema,        default: () => ({}) },
+  petShelter: { type: petShelterSchema, default: () => ({}) },
+
+  // ── Missões diárias ──────────────────────────────────────────
+  dailyMissions: { type: dailyMissionsSchema, default: () => ({}) },
+
+  // ── Roubo ────────────────────────────────────────────────────
+  itensRoubo:  { type: Map,    of: Number, default: {} },
+  itensSec:    { type: Map,    of: Number, default: {} },
+  equiparoubo: { type: String, default: null },
+  equiparsec:  { type: String, default: null },
+  ultimoRoubo: { type: Date,   default: null },
+
+  // ── Acessórios de casal equipados (itemKey → boolean) ────────
+  acessoriosCasal: { type: Map, of: Boolean, default: {} },
+
+  // ── Advertências (jid do grupo → contagem) ───────────────────
+  warnings: { type: Map, of: Number, default: {} },
+
+}, {
+  timestamps: true,
+});
+
+// ─── Índices ──────────────────────────────────────────────────────────────────
+usuarioSchema.index({ gold: -1 });
+usuarioSchema.index({ xp: -1 });
+usuarioSchema.index({ quizPoints: -1 });
+
+// ─── Exportar ─────────────────────────────────────────────────────────────────
+module.exports = mongoose.models.Usuario || mongoose.model('Usuario', usuarioSchema);
